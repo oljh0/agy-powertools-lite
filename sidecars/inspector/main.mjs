@@ -183,12 +183,10 @@ if (isDirectRun) {
       if (next.currency === 'CNY') void fxStore.refresh().catch(() => {});
       return next;
     },
-    onCheckUpdate: () => {
-      const current = settings.get();
-      return checkForUpdates({ currentVersion: version, channel: current.updateChannel, language: current.language, home: paths.home });
-    },
-    onInstallUpdate: ({ version: expectedVersion } = {}) => startUpdate({ currentVersion: version, expectedVersion, channel: settings.get().updateChannel, home: paths.home }),
-    onUpdateStatus: () => updateStatus(paths.home, version)
+    // [lite] Disable in-app upstream update checks & hot installs to protect local B1 fork.
+    onCheckUpdate: async () => ({ ok: false, status: 'disabled', error: 'Lite 个人分支已禁用应用内更新，请通过 Git 同步上游代码' }),
+    onInstallUpdate: async () => ({ ok: false, status: 'disabled', error: 'Lite 个人分支已禁用应用内热更新，请通过 Git 同步上游代码' }),
+    onUpdateStatus: () => ({ status: 'idle', disabled: true })
   }).catch(() => async () => {});
   const close = await serveRuntime({ directory: join(paths.data, 'runtime'), version, stop, health: stop.health });
   for (const event of ['SIGINT', 'SIGTERM']) process.on(event, async () => { await stop(); await closeWebUi(); await close(); process.exit(0); });
